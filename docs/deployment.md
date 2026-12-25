@@ -73,7 +73,7 @@ Complete the local checks before the production operation.
 Commit and push the repository changes to its remote default branch (`master`).
 Use a clean checkout whose `HEAD` equals `origin/master`.
 Keep the installed Gateway and Governor commands on `PATH`.
-Use `MPRLAB_GATEWAY_EXECUTABLE` to select an explicit installed Gateway command.
+Use `FWD_EXECUTABLE` to select an explicit installed Gateway command.
 Use `MPRLAB_GOVERNOR_EXECUTABLE` to select an explicit Governor command.
 
 The operator command is:
@@ -87,8 +87,8 @@ Release runs `make ci` and seals the declared artifacts.
 Publication uses the sealed artifacts and records their immutable identities.
 Deployment verifies the published binaries and the public documentation marker.
 
-Gateway uses `$HOME/.config/mprlab-gateway` as its default operator root.
-`MPRLAB_GATEWAY_OPERATOR_ROOT` selects another operator root.
+Gateway uses `$HOME/.config/fwd` as its default operator root.
+`FWD_OPERATOR_ROOT` selects another operator root.
 GitHub operations use the active GitHub CLI credential.
 These resources declare no Compose services or application private values.
 

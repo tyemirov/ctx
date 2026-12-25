@@ -26,6 +26,10 @@ lint-audit:
 governance-check:
 	"$(MPRLAB_GOVERNOR_EXECUTABLE)" --repo "$(APP_ROOT)" --check --json
 
+.PHONY: validate
+validate:
+	@"$(FWD_EXECUTABLE)" app-validate --app-root "$(CURDIR)" </dev/null
+
 release publish deploy: governance-check
 	"$(FWD_EXECUTABLE)" $@ --app-root "$(APP_ROOT)"
 

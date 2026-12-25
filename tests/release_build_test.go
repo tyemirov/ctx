@@ -21,7 +21,6 @@ import (
 
 const (
 	releaseManifestPath = ".mprlab/deploy/resources.yml"
-	releaseBinaryKind   = "github_release_binary"
 	releaseCGOSetting   = "CGO_ENABLED"
 	releaseGOOSSetting  = "GOOS"
 	releaseArchSetting  = "GOARCH"
@@ -30,16 +29,22 @@ const (
 
 type releaseBuildManifest struct {
 	Resources struct {
-		Items map[string]struct {
-			Kind  string `yaml:"kind"`
-			Build struct {
-				Package     string            `yaml:"package"`
-				Binary      string            `yaml:"binary"`
-				Platforms   []string          `yaml:"platforms"`
-				Environment map[string]string `yaml:"environment"`
-			} `yaml:"build"`
-		} `yaml:"resources"`
+		Artifacts struct {
+			Binaries []struct {
+				Build struct {
+					Package     string                    `yaml:"package"`
+					Binary      string                    `yaml:"binary"`
+					Platforms   []string                  `yaml:"platforms"`
+					Environment []releaseBuildEnvironment `yaml:"environment"`
+				} `yaml:"build"`
+			} `yaml:"binaries"`
+		} `yaml:"artifacts"`
 	} `yaml:"mprlab_resources"`
+}
+
+type releaseBuildEnvironment struct {
+	Name  string `yaml:"name"`
+	Value string `yaml:"value"`
 }
 
 func TestReleaseBinaries(testingHandle *testing.T) {
@@ -58,10 +63,7 @@ func TestReleaseBinaries(testingHandle *testing.T) {
 		"darwin/arm64":  false,
 		"windows/amd64": false,
 	}
-	for _, resource := range manifest.Resources.Items {
-		if resource.Kind != releaseBinaryKind {
-			continue
-		}
+	for _, resource := range manifest.Resources.Artifacts.Binaries {
 		for _, platform := range resource.Build.Platforms {
 			seen, supported := expectedPlatforms[platform]
 			if !supported || seen {
@@ -77,7 +79,7 @@ func TestReleaseBinaries(testingHandle *testing.T) {
 				binaryPath := filepath.Join(testingHandle.TempDir(), binaryName)
 				buildCommand := exec.CommandContext(testingHandle.Context(), "go", "build", "-buildvcs=false", "-trimpath", "-o", binaryPath, resource.Build.Package)
 				buildCommand.Dir = repositoryRoot
-				buildCommand.Env = releaseBuildEnvironment(resource.Build.Environment, platformParts)
+				buildCommand.Env = selectReleaseBuildEnvironment(resource.Build.Environment, platformParts)
 				buildOutput, buildError := buildCommand.CombinedOutput()
 				if buildError != nil {
 					testingHandle.Fatalf("release build %s failed: %v\n%s", platform, buildError, buildOutput)
@@ -96,10 +98,10 @@ func TestReleaseBinaries(testingHandle *testing.T) {
 	}
 }
 
-func releaseBuildEnvironment(declared map[string]string, platformParts []string) []string {
+func selectReleaseBuildEnvironment(declared []releaseBuildEnvironment, platformParts []string) []string {
 	selected := map[string]string{releaseCGOSetting: "0", releaseGOOSSetting: platformParts[0], releaseArchSetting: platformParts[1]}
-	for name, value := range declared {
-		selected[name] = value
+	for _, variable := range declared {
+		selected[variable.Name] = variable.Value
 	}
 	environment := make([]string, 0, len(os.Environ())+len(selected))
 	for _, entry := range os.Environ() {

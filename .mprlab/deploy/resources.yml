@@ -70,11 +70,7 @@ mprlab_resources:
             enabled: true
         defaults:
             timeouts:
-                completion: 30m
-                readiness: 5m
                 request: 30s
-                shutdown: 30s
-                startup: 2m
         operations:
             - name: app-deploy
               polling:
@@ -83,8 +79,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 20m
             - name: app-plan-deploy
               polling:
                 attempt_limit: 60
@@ -92,8 +86,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-plan-publish
               polling:
                 attempt_limit: 60
@@ -101,8 +93,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-plan-release
               polling:
                 attempt_limit: 60
@@ -110,8 +100,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 2m
             - name: app-publish
               polling:
                 attempt_limit: 60
@@ -119,8 +107,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 4h
             - name: app-release
               polling:
                 attempt_limit: 60
@@ -128,8 +114,6 @@ mprlab_resources:
                 initial: 2s
                 maximum: 15s
                 multiplier: 2
-              timeouts:
-                completion: 30m
             - name: app_lifecycle.repository_read
               polling:
                 attempt_limit: 60
@@ -138,19 +122,27 @@ mprlab_resources:
                 maximum: 15s
                 multiplier: 2
             - name: ci
-              timeouts:
-                completion: 30m
     owner: ctx
-    publications:
+    release:
+        scheme: semver
+    targets:
+        access:
+            hosts:
+                - elevation_password:
+                    input: deploy-sudo-password-tutosh
+                  host: tutosh
         github_pages:
             sites:
-                - artifact: ctx-docs
-                  branch: gh-pages
-                  domain: ctx.mprlab.com
-                  id: ctx-docs
-                  marker:
-                    path: /.mprlab-release.json
-                  repository: tyemirov/ctx
+                - id: ctx-docs
+                  snapshot:
+                    artifact: ctx-docs
+                    binding: ctx-docs
+                    branch: gh-pages
+                    domain: ctx.mprlab.com
+                    marker:
+                        path: /.mprlab-release.json
+                    repository: tyemirov/ctx
+                  url: https://ctx.mprlab.com/
         github_releases:
             binaries:
                 - artifact: ctx-cli-darwin-amd64
@@ -165,16 +157,3 @@ mprlab_resources:
                 - artifact: ctx-cli-windows-amd64
                   id: ctx-cli-windows-amd64
                   repository: tyemirov/ctx
-    release:
-        scheme: semver
-    targets:
-        access:
-            hosts:
-                - elevation_password:
-                    input: deploy-sudo-password-tutosh
-                  host: tutosh
-        github_pages:
-            sites:
-                - id: ctx-docs
-                  publication: ctx-docs
-                  url: https://ctx.mprlab.com/

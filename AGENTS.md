@@ -87,8 +87,8 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
   index.html
   ```
 
-- the MDE editor is used [text](MDE.v2.19.0.md). Follow the documentation to ensure proper API usage and avoid reimplementing the functionality available through MDE API
-- marked.js documentation is available at [text](marked.js.md). Follow the documentation to ensure proper API usage and avoid reimplementing the functionality available through marked.js API
+- The MDE editor is used. For changes to its integration, consult version-matched primary documentation and read `MDE.v2.19.0.md` companion notes when present. Use the supported MDE API rather than reimplementing its functionality.
+- For changes to the marked.js integration, consult version-matched primary documentation and read `marked.js.md` companion notes when present. Use the supported marked.js API rather than reimplementing its functionality.
 
 ### Dependencies & Versions
 
@@ -104,8 +104,8 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
 - Puppeteer permitted; Playwright forbidden.
 - Node test harness (`npm test`) runs browser automation.
 - Use table-driven test cases.
-- Use public API and browser integration tests for product acceptance.
-- Use focused unit tests under `.mprlab/POLICY.md` when useful.
+- Add or update a public API or browser test when a change alters behavior at that boundary.
+- Use unit tests for expected business behavior under `.mprlab/POLICY.md`.
 - `tests/assert.js` provides `assertEqual`, `assertDeepEqual`, `assertThrows`.
 
 ### 8. Documentation
@@ -114,7 +114,7 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
 - `// @ts-check` at file top.
 - `types.d.js` holds typedefs (`Note`, `NoteClassification`, etc.).
 - Each domain module has a `doc.md` or `README.md`.
-- Before changing integrations with third-party libraries (EasyMDE, marked.js, DOMPurify, etc.), read the companion docs in-repo (`MDE.v2.19.0.md`, `marked.js.md`, …) to ensure we're using the supported APIs instead of re-implementing them.
+- Before changing an integration with a third-party library (EasyMDE, marked.js, DOMPurify, etc.), identify the repository-selected version and consult its primary documentation. Read local companion notes when present. These reads apply to the changed integration; use supported APIs instead of reimplementing them.
 
 ### 9. Refactors
 
@@ -243,7 +243,7 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
 - Dependency injection for I/O.
 - Table-driven tests.
 - Mock external boundaries via interfaces.
-- Use real, integration tests with comprehensive coverage
+- Build coverage with fast unit tests of expected business behavior.
 
 ---
 
@@ -288,7 +288,7 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
 - Read repo and scan existing code.
 - Plan reuse and extension.
 - Replace branching with data tables where appropriate.
-- Obey the integration-first sequence in `.mprlab/POLICY.md` before implementation.
+- Start with a focused unit test under the test pyramid in `.mprlab/POLICY.md`.
 - Inject dependencies for difficult integration scenarios.
 - Use table-driven scenarios where applicable.
 
@@ -366,8 +366,8 @@ Use `.mprlab/POLICY.md` for validation, error handling, invariants, and confiden
 - Use `pytest` with table-driven tests.
 - Isolate side effects with fixtures.
 - Use `tmp_path` for filesystem operations (no pollution).
-- Use public API integration tests for product acceptance.
-- Use focused unit tests under `.mprlab/POLICY.md` when useful.
+- Add or update a public API test when a change alters transport behavior.
+- Use unit tests for expected business behavior under `.mprlab/POLICY.md`.
 - CI gate: `pytest -q`, `mypy --strict domain service`.
 
 ---
@@ -389,10 +389,16 @@ Root `AGENTS.md` is the agent entrypoint. Shared rules live under `.mprlab/`.
 
 Read `.mprlab/POLICY.md` for every task.
 Read the following files only when their condition applies.
-Read each selected guide in full before its first applicable action.
+Open each selected guide and read its full contents before acting. If the output is truncated, read the remaining chunks.
+Follow required references at every depth, including Markdown links and named files in prose or tables. Apply the conditions in each document. A scoped reference selects the named section or record.
+Resolve relative links from the document that contains them and explicit repository paths from the repository root. Reuse content already read in this context, including when a link leads back to it.
+Before the dependent action, apply the requirements you found. If a required reference is unavailable, identify it and the affected action, and continue independent work.
 
 - Before edits: `.mprlab/PLANNING.md`.
-- For technical prose: `.mprlab/AGENTS.DOCS.md` and `.mprlab/TERMINOLOGY.md`.
+- Before editing repository technical prose: `.mprlab/AGENTS.DOCS.md` and `.mprlab/TERMINOLOGY.md`.
+- For explicitly required ASD-STE100 compliance: `.mprlab/AGENTS.STE.md`.
+- For application onboarding or user-interface behavior: `.mprlab/AGENTS.PRODUCT.md`.
+- For deployment manifests, release, publication, deployment, or native preparation: `.mprlab/AGENTS.DEPLOYMENT.md`.
 - For issue work: the selected issue and its dependencies in `.mprlab/ISSUES.md`.
 - For tracker edits: `.mprlab/issues-md-format.md`.
 - For Git operations: `.mprlab/AGENTS.GIT.md`.

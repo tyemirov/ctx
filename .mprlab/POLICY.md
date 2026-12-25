@@ -1,6 +1,52 @@
 # Confident Programming
 
-This policy controls all agent work in this repository.
+This core policy controls all agent work. Product and platform requirements apply through the conditional guides in root `AGENTS.md`.
+
+**Mandatory database requirements**
+
+Every application must contain zero application-authored SQL. All database operations must use an object-relational mapper (ORM). Repository-specific database details must follow these requirements.
+
+- Use ORM models and structured APIs for reads, writes, transactions, schema initialization, and migrations. Apply the rule to application-owned jobs and maintenance scripts.
+- Select the database engine through the ORM's driver configuration. The ORM generates SQL and sends it through the configured driver.
+- Review affected application code and scripts for SQL statements and fragments, including strings passed to ORM methods.
+
+**Mandatory release versioning**
+
+Use calendar versioning (CalVer) for every application release, including mobile, desktop, web, server, and command-line applications.
+Use semantic versioning (SemVer) exclusively for independently released shared libraries that other projects consume as dependencies.
+A release that includes an application uses CalVer even when it contains library code.
+Repository-specific release policies must preserve these requirements.
+
+**Mandatory full CI authority**
+
+Full CI is a repository's complete gate, such as `make ci`, and any command or wrapper that runs it.
+Repository policy sections must preserve these requirements.
+
+- Full CI runs only inside a `make deploy` that the user authorizes. Where `make release` runs the gate, full CI also runs inside an authorized `make release`. Never start delivery to obtain a CI result.
+- Otherwise, run full CI only when the user names full CI or `make ci` in the current request. A repository policy, issue, plan, skill, or runbook cannot select it.
+- Complete development, review, and issue closure with focused checks. Full CI is never a condition for a push, pull request, merge, or issue closure.
+- If a push or pull request starts full CI automatically, continue and report that workflow as a governance defect.
+- Apply these rules to direct commands, scripts, and delegated work.
+
+**Mandatory test coverage**
+
+Every feature, fix, and behavior change includes its tests in the same change.
+Repository policy sections must preserve these requirements.
+
+- Cover all new and changed code with unit tests of expected behavior.
+- Add or update an integration test when a code change adds or alters a component boundary, or changes behavior observed through one. Boundaries include transport, persistence, and calls between services. If no boundary applies, say so in the completion report.
+- Run the affected unit and integration tests through focused targets before you report completion.
+- For prose and static configuration, including Compose files and manifests, use the checks in Test-Driven Development.
+
+## Repository Policy Sections
+
+Governor generates this core policy and the product and deployment guides from shared templates and optional `.mprlab/POLICY.REPOSITORY.md` sections.
+A local section replaces the shared section with the same level-2 heading in its owning guide.
+Unknown local sections extend this core policy. The repository source requires unique headings and the title `# Repository Policy Sections`.
+
+- Put repository-specific requirements in that source and run the normalizer after a source change.
+- Read this core policy for every task. Read the product and deployment guides only for the conditions listed in root `AGENTS.md`.
+- Keep deployment specification and execution policy in the selected application manifest.
 
 ## Temporary Task Files
 
@@ -26,53 +72,38 @@ This policy controls all agent work in this repository.
 - After boundary validation, do not repeat validation in core modules.
 - Keep interfaces narrow. Prefer domain types instead of loose strings, maps, booleans, or `any` values.
 - Centralize reusable literals: paths, operation names, event names, config keys, status values, and shared messages.
-- Tests target public contracts and invariants, not defensive branches.
-- Prefer black-box integration and end-to-end tests through real entry points.
 
-## Automatic Data Updates And Persistence
+## Database Access
 
-This is a binding product principle for every user interface.
-
-- Load current data automatically when a view opens and when its relevant data changes.
-- Update stale data automatically after reconnection and when the user returns to the view.
-- Never require or expose refresh or reload controls for data synchronization.
-- Persist valid user edits automatically. Never require or expose save controls for data persistence.
-- Show pending, saved, validation, conflict, and failure states without requiring a manual refresh or save.
-- Preserve unsaved edits during background updates, request failures, and concurrent changes.
-- Serialize writes and retain newer edits when an earlier write completes.
-- Keep explicit controls for user intent, such as creation, deletion, activation, and confirmation of consequential actions.
-- Do not use an explicit action as a substitute for automatic data persistence.
-- Verify automatic updates, persistence, error recovery, and account isolation through public interface tests.
+See the mandatory database requirements above. Add repository-specific database details through `.mprlab/POLICY.REPOSITORY.md` under this heading.
 
 ## Test-Driven Development
 
-- Use test-driven development with an inverted test pyramid.
-- Integration tests are the primary test layer.
-- Use focused unit tests for complex algorithms, calculations, and isolated logic when useful.
-- Require integration coverage of public behavior for product acceptance.
-- An integration test must use a real public entry point.
-- For a behavior change, start with the integration test that represents the required public behavior.
-- Run the new or changed integration test before you change production code.
-- Confirm that the integration test fails because the required behavior is absent or incorrect.
-- After this failure, use focused unit tests to guide complex internal implementation when useful.
-- Change the minimum production code necessary to make the integration test pass.
-- Refactor only while the applicable integration tests pass.
-- For a refactor with no behavior change, run the applicable integration tests before you change production code.
-- If focused coverage is absent, add a characterization test before the refactor.
-- Use deterministic local infrastructure for repository-owned databases, filesystems, queues, servers, and browsers.
-- At an external provider boundary, use a provider sandbox or a local protocol implementation for routine integration tests.
-- Keep live-provider acceptance as a separate qualification step.
+- Start with a focused unit test of the requested behavior. Add each integration test that the mandatory test coverage rules require. Run the applicable check before implementation or configuration changes.
+- For new business behavior, write a unit test that fails because the behavior is absent. For a defect, write a regression test at the smallest layer that reproduces the failure and confirm its cause before the fix.
+- For a behavior change, add or update tests of the changed contract through the relevant entry point.
+- For a refactor, run relevant existing coverage first. Add characterization tests for behavior that lacks coverage.
+- For prose and static configuration, run applicable document, schema, build, or structural checks before and after the edit.
+
+### Test Pyramid
+
+- Make fast, deterministic, in-process unit tests the base of the test pyramid. Run unit tests as the routine behavior suite during development and CI. Control time, randomness, and external effects.
+- Derive unit test cases from expected business behavior. Name the scenario and assert its observable outcome through the unit's callable interface. Cover expected successes, rejections, edge cases, invariants, and meaningful failures.
+- Reach 100% unit coverage of new and changed code, and aim for 100% across the unit suite, through tests of expected behavior. Use uncovered lines and branches to identify missing scenarios. Add tests for uncovered scenarios with a defined, observable outcome.
+- Write the integration tests that the mandatory test coverage rules require. Use deterministic local infrastructure for owned dependencies and a provider sandbox or local protocol implementation when applicable.
+- Select a one-off end-to-end check when the task needs evidence for a critical user journey through real entry points. Keep integration and end-to-end suites runnable through their own targets.
+
+### Dependency Injection And Test Doubles
+
+- Pass effectful dependencies explicitly through constructors or function parameters with narrow contracts. Supply real implementations when assembling the application.
+- Keep the business logic under test real. Choose a mock, stub, fake, spy, or test shim for a dependency that needs a controlled result, failure, or recorded interaction. Scope shims to the test and restore patched state during cleanup.
+- Assert observable outcomes such as returned values, errors, and state changes. Assert collaborator calls when they are part of the contract, such as charging an order once.
 
 ## Dependency Injection In Integration Tests
 
-- Use dependency injection for integration scenarios that are difficult to reproduce.
-- Inject the dependency that creates the test condition.
-- Use controlled clocks, dependency failures, or unusual responses when the scenario requires them.
-- Keep the product logic under test and its related internal interactions real.
-- Assert observable results through the public contract.
-- Keep integration coverage with real dependency implementations.
-- Injected scenarios prove behavior under the specified conditions. They do not prove actual provider connectivity.
-- Qualify actual provider connectivity separately from injected scenarios.
+- In an integration test, inject the dependency that creates a hard-to-reproduce condition, such as a timeout or unusual response.
+- Keep the product logic and component interactions under test real. Assert the result through the boundary under test.
+- Use live-provider tests when the requested test scope includes actual provider behavior. Use production observations as auxiliary evidence.
 
 ## Prohibited Patterns
 
@@ -103,182 +134,70 @@ This is a binding product principle for every user interface.
 - The values `0600` and `7777` have no governance meaning.
 - This rule does not change service authorization or operation authority.
 
-## Selected Manifest Contract
-
-Apply this section when the task changes or validates a selected application manifest.
-
-- Keep the selected application manifest versionless.
-- Keep `owner`, `release`, and `resources` as the current baseline fields.
-- Apply the current iOS baseline below before the manifest preservation rules.
-- For other manifest contracts, accept each manifest that an earlier versionless gateway accepted.
-- For those contracts, keep each accepted field name, type, requirement, and function.
-- A field added to an existing shape must be optional.
-- A field added to an existing shape must have one canonical default.
-- Normalize that default before manifest identity calculation.
-- Add a resource kind only with one closed shape.
-- Reject unknown fields and `schema_version`.
-
-### Current iOS Baseline
-
-The operator selected a fresh iOS contract on September 10, 2026.
-Previous iOS adapter acceptance does not constrain this contract.
-
-- Require `build_system: local` and a repository-relative `.mjs` path in `build.ios`.
-- Build and sign iOS artifacts locally through the shared native builder.
-- Publish the sealed IPA through the shared App Store Connect adapter.
-- Reject iOS `.sh` adapters, Xcode Cloud requests, and cloud publication receipts.
-- Do not add compatibility dispatch, obsolete aliases, or migration requirements for the removed iOS contract.
-- Preserve the declared TestFlight or App Store destination and its export restriction.
-
-This baseline does not authorize removal of stored releases, credentials, or deployment state.
-
-## Static Website Hosting
-
-Apply this section to deployment or publication work for a browser frontend.
-
-- Use GitHub Pages as the production host for each deployable browser frontend.
-- Declare the browser frontend with a `github_pages` resource in `.mprlab/deploy/resources.yml`.
-- Use `gh-pages` as the publication branch.
-- The GitHub Pages repository can differ from the application repository.
-- Keep API and service routes on hostnames that differ from the website hostname.
-- Reserve the GitHub Pages domain and its `www` hostname for GitHub Pages.
-- Treat a container as an artifact source only when its static output goes to GitHub Pages.
-- Verify publication through the public website and `/.mprlab-release.json`.
-- Run the Governor check after each selected manifest change and before each release, publish, or deploy operation.
-
-## Gateway Lifecycle Execution
-
-Apply this section when the repository uses the selected-manifest lifecycle or owns Gateway infrastructure operations.
-
-- Use the installed `mprlab-gateway` runtime for application and infrastructure operations.
-- Preserve `make release && make publish && make deploy` as the application operator command.
-- Pass the selected application Git root through `--app-root`.
-- Use `MPRLAB_GATEWAY_EXECUTABLE` for an explicit installed command.
-- Preserve application source validation, release policy, resource ownership, private inputs, and sealed receipts.
-- Keep each operation and its child calls on one captured runtime package and dependency environment.
-- Keep Gateway inventory and private config under `MPRLAB_GATEWAY_OPERATOR_ROOT`.
-- Use `$HOME/.config/mprlab-gateway` as the default operator root.
-- Select an explicit version with `mprlab-gateway install --version <version>` to change the active runtime.
-- Use Gateway source for repository CI, release preparation, and Gateway publication.
-- Keep installation, application operations, and operator-controlled production activation as separate gates.
-
-## Manifest Environment Resolution
-
-Use this contract for Gateway lifecycle operations that use a selected manifest.
-Manifest processing is the only boundary that reads environment values for Gateway configuration.
-
-- Let manifest values include environment variable references.
-- Use the optional `environment_file` field for a relative or absolute environment file path specified in the manifest.
-- Use the selected consuming repository as the root for relative paths.
-- When the manifest has no `environment_file` field, use only process values.
-- Reject a selected file that is missing or that you cannot read, even when process values are available.
-- When the two sources have a value for a variable, use its process value.
-- Use only the path specified by `environment_file` for an environment file.
-- Do not use a default path or examine other paths for environment files.
-- Do not make an environment file necessary because of a resource kind or lifecycle phase.
-- Read environment values one time at the manifest boundary.
-- During manifest processing, change environment variable references to their values.
-- Validate the configuration before CI, builds, host contact, or provider effects.
-- For each missing necessary reference value, reject the manifest with its variable name and manifest location.
-- Keep private values out of error messages and public diagnostics.
-- Give the validated configuration to subsequent operations.
-- Do not read environment variables or environment files for configuration after manifest processing.
-- Do not change environment references to values in downstream Go, Python, Ansible, or shell code.
-- Supply deployment, publication, and signing credentials from the validated configuration.
-- Keep private configuration values outside public artifacts, plans, receipts, state documents, and logs.
-- Keep each selected application's validated configuration separate.
-- Validate all selected manifests before application-set effects.
-- Use only the selected resources and their specified dependency tree for readiness checks.
-
-Environment files are optional inputs to manifest processing.
-They are not a separate deployment specification or a necessary credential store.
-Provider-native credential stores are provider inputs under their specified contracts.
-They cannot supply Gateway configuration that the selected manifest does not include.
-
 ## Credential Discovery
 
 Use this gate when credentials are necessary for the selected task.
 
-- For Gateway lifecycle operations, find credential references in the selected manifest.
-- During manifest processing, change those references to their values.
-- When a reference has no value, examine only the selected input sources.
-- For other commands, examine only credential sources specified in their documentation.
-- Examine only the specified variable names.
+- Examine only credential sources specified in the active command documentation and only the specified variable names.
 - Use tracked example and sample environment files as documentation only.
-- Do not show or record secret values during diagnosis.
-- Do not make copies of secret values during diagnosis.
+- Do not show, record, or copy secret values during diagnosis.
 - Use each provider's non-mutating authentication command when available.
-- Tell the operator to supply new credentials only after verification rejects the selected input.
-- Show a credential blocker only after this gate finds the missing or incorrect input.
-- Keep certificate and key artifact paths specified in the validated configuration.
+- Request replacement credentials only after verification rejects the selected input. Report the exact missing or incorrect input.
+- For Gateway operations, also read the credential and selected-input rules in `.mprlab/AGENTS.DEPLOYMENT.md`.
+- Preserve the user's account boundaries and global sign-in preparation rules.
 
 ## Issue Closure
+
+Apply the Validation section and complete applicable independent review and authorization requirements before issue closure.
 
 - Close an issue when its required implementation, documentation, and code validation are completed.
 - Keep release, publication, deployment, production DNS/TLS, and live acceptance outside implementation issue acceptance criteria.
 - Do not keep an implementation issue open or blocked because production operations are not completed.
 - Record pending production operations in a runbook or separate operational record.
-- Validate deployment tooling and infrastructure configuration through the required isolated integration tests.
+- Select an isolated boundary check when a deployment tooling or infrastructure change needs evidence from real interactions.
 
 Failed or missing required code validation prevents closure.
-Production operations outside the task do not remove code validation requirements.
+Code validation includes the unit and integration tests for the issue's required behavior. Full CI is not a closure condition.
+Reproduce suspected defects and cover untested expected behavior before closure.
 
 ## Validation
 
-- Use repository-native `make` targets.
-- Do not run a pre-edit or per-issue `make ci` baseline.
-- Preserve the expected failing integration-test result as implementation evidence.
-- During the change, run the smallest public-entrypoint target that validates the changed contract.
-- After the last stack change, run `make ci` once at the documented stack completion checkpoint.
-- If this run reports an error, run the target that reports the error during the correction.
-- After the last correction, run `make ci` once.
-- Run `make verify` only when the operator explicitly selects the complete qualification lane.
-- When `make ci` includes `make fmt`, `make lint`, and `make test`, use its result for those targets.
-- During the change or error diagnosis, run the necessary component target.
-- Run a component target when `make ci` does not include the necessary check.
-- For documentation-only work, run the applicable document and repository checks.
-- For `.mprlab/`-only work, run the Governor check and `git diff --check`.
-- These are the repository checks for `.mprlab/`-only work. Changed prose also requires the documentation-language review.
-- For read-only work, use source facts and run only the necessary checks.
-- For frontend behavior, verify through a browser test when the behavior is user-visible.
-- For services and CLIs, verify through HTTP, CLI, or public API entry points.
+Tests provide implementation evidence. Task completion also requires applicable independent reviews and authorization.
+The mandatory full CI authority controls when full CI runs.
+
+- Use repository-native test targets and the smallest meaningful scope for the changed contract.
+- Preserve the failing test and its passing result after the change.
+- Report test commands, results, and the behavior covered. Keep untested claims explicit.
+- Add a focused test for a suspected defect or an untested contract.
+- Use production observations and diagnostics to inform test design.
+- Keep release, publication, deployment, and benchmark execution separate from implementation validation and issue closure.
+- Reuse passing results while the tested state remains unchanged, regardless of whether they ran locally or in CI.
+- Run full CI only as the mandatory full CI authority allows. A repository requirement does not select it.
+- Read any Repository CI Requirements section in this policy for the contents of the gate and the focused targets. Maintain that local section in `.mprlab/POLICY.REPOSITORY.md` so shared validation rules continue to receive updates.
+- Only the primary agent starts full CI that the user requests. Run it once, after all other authorized work, review findings, acceptance checks, and documentation are complete.
+- Use a passing pull-request unit-test result as unit-suite evidence before merge.
+- When the user prohibits full CI, finish the authorized work with focused checks and report the omitted run. Apply the prohibition to commands, wrappers, delegated work, and actions that trigger CI automatically. If a separate delivery control requires a passing result and none applies, keep its gated delivery pending.
+- When full CI fails, correct the failure with focused checks. Rerun delivery only when the user's authorization covers the corrected source. Rerun full CI that the user requested only after all corrections are complete.
+- Run `make verify` only when the user explicitly selects the complete qualification lane.
+- For documentation and governance, use the applicable document, schema, and normalizer contract checks and review changed prose.
+- When a change needs browser or end-to-end evidence beyond its required integration tests, select a focused check for the task. Record the contract and result separately from routine unit validation.
+- For read-only work, report source facts and existing test evidence and run only checks necessary for the requested analysis.
 
 ## Documentation Language
 
-- Write new or changed English technical prose in ASD-STE100 Simplified Technical English, Issue 9.
-- Read `.mprlab/AGENTS.DOCS.md` and `.mprlab/TERMINOLOGY.md` before you write technical prose.
-- Apply this rule to PRDs, architecture documents, issues, plans, policies, ADRs, READMEs, runbooks, and API documents.
-- Do not change technical meaning to make the language simpler.
-- Run the skill `prepare-ste-reference` script to retrieve and verify the official Issue 9 PDF.
-- Run the skill `check-ste` script on each technical document that you change.
-- The producing agent must review Part 1 writing rules and the Part 2 dictionary.
-- Do not assign the reference retrieval or language review to the end user.
-- If the official reference is not available, report a blocker and do not claim compliance.
+- Use concise, consistent American English for technical prose.
+- Preserve facts, product decisions, requirements, conditions, source literals, and ownership boundaries.
+- Read `.mprlab/AGENTS.DOCS.md` and repository terminology before technical prose changes.
+- Use formal ASD-STE100 compliance only when the user or an applicable document contract explicitly requires it.
+- For that selected scope, read `.mprlab/AGENTS.STE.md` and complete its reference and review gates.
+- Report the scope and limits of each review. Mechanical checks alone do not prove factual accuracy or formal language compliance.
 
-## Language Rules
+## JavaScript Modules
 
-### Go
-
-- Use smart constructors returning `(Type, error)` when a type has invariants.
-- Do not export invalid zero-values.
-- Wrap errors with `%w`.
-- Prefer integration tests through real HTTP, CLI, or package entry points.
-- `make lint` must include `go vet`, `staticcheck`, and `ineffassign` when those tools are part of the repo contract.
-
-### Python
-
-- Use `@dataclass(frozen=True)` or Pydantic when already in use.
-- Validate in constructors or edge adapters.
-- Use type hints throughout.
-- Use pytest for integration, end-to-end, and focused unit tests under the shared test-driven development rules.
-
-### JavaScript And Frontend
+Apply these language rules to JavaScript modules, including Node services and command-line tools.
 
 - Put `// @ts-check` at the top of new or edited JavaScript modules when the repo uses checked JS.
 - Use JSDoc typedefs for domain objects and payload contracts.
-- Components render validated state and emit intent.
-- Backend clients own request construction and response validation.
-- User-visible behavior belongs in browser or integration coverage.
 
 ## Self-Check
 
@@ -288,5 +207,10 @@ Before claiming completion:
 - Core modules consume validated domain values.
 - Error paths include operation and subject context.
 - Reusable literals are centralized.
-- Public behavior is covered through public entry points.
+- Tests verify expected behavior at the smallest layer that can exercise the changed contract.
 - Repo-native validation was run or a concrete blocker is documented.
+
+## Repository CI Requirements
+
+Full CI, such as `make ci`, runs only inside a delivery command that the user authorizes, normally `make deploy`, or when the user names it in the current request. Use focused checks for all other work.
+For read-only audits, use source inspection. For documentation-only changes, run the applicable document and repository checks. For changes confined to `.mprlab/`, run the Governor consistency check and `git diff --check`, and review changed prose.

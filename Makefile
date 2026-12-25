@@ -1,5 +1,5 @@
-APP_ROOT := $(shell git -C "$(dir $(abspath $(firstword $(MAKEFILE_LIST))))" rev-parse --show-toplevel)
-MPRLAB_GATEWAY_EXECUTABLE ?= mprlab-gateway
+APP_ROOT := $(shell git -C "$(CURDIR)" rev-parse --show-toplevel)
+FWD_EXECUTABLE ?= fwd
 MPRLAB_GOVERNOR_EXECUTABLE ?= normalize-mprlab
 
 .PHONY: lint-audit test test-go test-browser lint ci governance-check release publish deploy check-release-build
@@ -27,7 +27,11 @@ governance-check:
 	"$(MPRLAB_GOVERNOR_EXECUTABLE)" --repo "$(APP_ROOT)" --check --json
 
 release publish deploy: governance-check
-	"$(MPRLAB_GATEWAY_EXECUTABLE)" app-$@ --app-root "$(APP_ROOT)"
+	"$(FWD_EXECUTABLE)" $@ --app-root "$(APP_ROOT)"
 
 check-release-build:
 	go test -tags releasebuild ./tests -run '^TestReleaseBinaries$$' -count=1 -v
+
+.PHONY: test-lifecycle-entrypoints
+test-lifecycle-entrypoints:
+	go test ./tests -run '^TestInstalledGatewayLifecycleEntrypoints$$' -count=1

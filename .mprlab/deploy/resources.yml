@@ -1,113 +1,180 @@
----
 mprlab_resources:
-  owner: ctx
-  environment_file: .mprlab/deploy/.env
-  inputs:
-    DEPLOY_SUDO_PASSWORD_TUTOSH: ${DEPLOY_SUDO_PASSWORD_TUTOSH}
-  hosts:
-    tutosh:
-      ansible_become_password: DEPLOY_SUDO_PASSWORD_TUTOSH
-  release:
-    scheme: semver
-  ci:
-    enabled: true
-    command:
-      "0": make
-      "1": ci
-  defaults:
-    timeouts:
-      startup: 2m
-      completion: 30m
-      readiness: 5m
-      request: 30s
-      shutdown: 30s
-  operations:
-    ci:
-      timeouts:
-        completion: 30m
-    app_lifecycle.repository_read:
-      polling: &lifecycle-polling
-        initial: 2s
-        maximum: 15s
-        increment: 2s
-        multiplier: 2
-        attempt_limit: 60
-    app-plan-release: &plan-policy
-      timeouts:
-        completion: 2m
-      polling: *lifecycle-polling
-    app-plan-publish: *plan-policy
-    app-plan-deploy: *plan-policy
-    app-release:
-      timeouts:
-        completion: 30m
-      polling: *lifecycle-polling
-    app-publish:
-      timeouts:
-        completion: 4h
-      polling: *lifecycle-polling
-    app-deploy:
-      timeouts:
-        completion: 20m
-      polling: *lifecycle-polling
-  resources:
-    ctx-cli-linux-amd64:
-      kind: github_release_binary
-      repository: tyemirov/ctx
-      build:
-        system: go
-        package: .
-        binary: ctx
-        environment:
-          CGO_ENABLED: '1'
-          CC: zig cc -target x86_64-linux-musl
-          CGO_LDFLAGS: -static
-        platforms:
-        - linux/amd64
-    ctx-cli-darwin-amd64:
-      kind: github_release_binary
-      repository: tyemirov/ctx
-      build:
-        system: go
-        package: .
-        binary: ctx
-        environment:
-          CGO_ENABLED: '1'
-          CC: clang -arch x86_64
-        platforms:
-        - darwin/amd64
-    ctx-cli-darwin-arm64:
-      kind: github_release_binary
-      repository: tyemirov/ctx
-      build:
-        system: go
-        package: .
-        binary: ctx
-        environment:
-          CGO_ENABLED: '1'
-          CC: clang -arch arm64
-        platforms:
-        - darwin/arm64
-    ctx-cli-windows-amd64:
-      kind: github_release_binary
-      repository: tyemirov/ctx
-      build:
-        system: go
-        package: .
-        binary: ctx
-        environment:
-          CGO_ENABLED: '1'
-          CC: zig cc -target x86_64-windows-gnu
-        platforms:
-        - windows/amd64
-    ctx-docs:
-      kind: github_pages
-      repository: tyemirov/ctx
-      branch: gh-pages
-      domain: ctx.mprlab.com
-      url: https://ctx.mprlab.com/
-      source:
-        kind: directory
-        path: docs
-      verification:
-        path: /.mprlab-release.json
+    artifacts:
+        binaries:
+            - build:
+                binary: ctx
+                environment:
+                    - name: CC
+                      value: clang -arch x86_64
+                    - name: CGO_ENABLED
+                      value: "1"
+                package: .
+                platforms:
+                    - darwin/amd64
+                system: go
+              id: ctx-cli-darwin-amd64
+            - build:
+                binary: ctx
+                environment:
+                    - name: CC
+                      value: clang -arch arm64
+                    - name: CGO_ENABLED
+                      value: "1"
+                package: .
+                platforms:
+                    - darwin/arm64
+                system: go
+              id: ctx-cli-darwin-arm64
+            - build:
+                binary: ctx
+                environment:
+                    - name: CC
+                      value: zig cc -target x86_64-linux-musl
+                    - name: CGO_ENABLED
+                      value: "1"
+                    - name: CGO_LDFLAGS
+                      value: -static
+                package: .
+                platforms:
+                    - linux/amd64
+                system: go
+              id: ctx-cli-linux-amd64
+            - build:
+                binary: ctx
+                environment:
+                    - name: CC
+                      value: zig cc -target x86_64-windows-gnu
+                    - name: CGO_ENABLED
+                      value: "1"
+                package: .
+                platforms:
+                    - windows/amd64
+                system: go
+              id: ctx-cli-windows-amd64
+        web_bundles:
+            - format: directory
+              id: ctx-docs
+              source:
+                kind: directory
+                path: docs
+    environment:
+        private_inputs:
+            - id: deploy-sudo-password-tutosh
+              variable: DEPLOY_SUDO_PASSWORD_TUTOSH
+        source: .mprlab/deploy/.env
+    lifecycle:
+        ci:
+            command:
+                - make
+                - ci
+            enabled: true
+        defaults:
+            timeouts:
+                completion: 30m
+                readiness: 5m
+                request: 30s
+                shutdown: 30s
+                startup: 2m
+        operations:
+            - name: app-deploy
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 20m
+            - name: app-plan-deploy
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 2m
+            - name: app-plan-publish
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 2m
+            - name: app-plan-release
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 2m
+            - name: app-publish
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 4h
+            - name: app-release
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+              timeouts:
+                completion: 30m
+            - name: app_lifecycle.repository_read
+              polling:
+                attempt_limit: 60
+                increment: 2s
+                initial: 2s
+                maximum: 15s
+                multiplier: 2
+            - name: ci
+              timeouts:
+                completion: 30m
+    owner: ctx
+    publications:
+        github_pages:
+            sites:
+                - artifact: ctx-docs
+                  branch: gh-pages
+                  domain: ctx.mprlab.com
+                  id: ctx-docs
+                  marker:
+                    path: /.mprlab-release.json
+                  repository: tyemirov/ctx
+        github_releases:
+            binaries:
+                - artifact: ctx-cli-darwin-amd64
+                  id: ctx-cli-darwin-amd64
+                  repository: tyemirov/ctx
+                - artifact: ctx-cli-darwin-arm64
+                  id: ctx-cli-darwin-arm64
+                  repository: tyemirov/ctx
+                - artifact: ctx-cli-linux-amd64
+                  id: ctx-cli-linux-amd64
+                  repository: tyemirov/ctx
+                - artifact: ctx-cli-windows-amd64
+                  id: ctx-cli-windows-amd64
+                  repository: tyemirov/ctx
+    release:
+        scheme: semver
+    targets:
+        access:
+            hosts:
+                - elevation_password:
+                    input: deploy-sudo-password-tutosh
+                  host: tutosh
+        github_pages:
+            sites:
+                - id: ctx-docs
+                  publication: ctx-docs
+                  url: https://ctx.mprlab.com/

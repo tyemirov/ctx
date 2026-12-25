@@ -23,7 +23,7 @@ This file gives rules for browser frontends. Obey root `AGENTS.md` and `.mprlab/
 
 ## UI State
 
-Obey the binding [automatic data updates and persistence](POLICY.md#automatic-data-updates-and-persistence) principle.
+Obey the binding [automatic data updates and persistence](AGENTS.PRODUCT.md#automatic-data-updates-and-persistence) principle.
 
 - Keep one source of truth for workflow state.
 - Derive display values instead of duplicating derived state.
@@ -34,7 +34,7 @@ Obey the binding [automatic data updates and persistence](POLICY.md#automatic-da
 ## Production Hosting
 
 - Use GitHub Pages as the production host for each deployable browser frontend.
-- Declare the browser frontend with a `github_pages` resource in `.mprlab/deploy/resources.yml`.
+- Declare the browser frontend in `targets.github_pages.sites[]` in the selected manifest.
 - Use `gh-pages` as the publication branch.
 - The GitHub Pages repository can differ from the application repository.
 - Keep API and service routes on hostnames that differ from the website hostname.
@@ -43,13 +43,10 @@ Obey the binding [automatic data updates and persistence](POLICY.md#automatic-da
 
 ## Testing
 
-- For a behavior change, start with an integration test through the real page and browser entry point.
-- Use dependency injection for integration scenarios that are difficult to reproduce.
-- Keep the product logic under test real.
+- Apply the test pyramid in `.mprlab/POLICY.md`.
+- Add or update a browser test when a change alters rendering, browser interactions, or browser API use that unit tests cannot observe.
 - Prefer Playwright or the repo-standard browser harness.
-- Cover user-visible behavior through the real page and browser entry point.
 - Assert rendered state, accessibility-relevant behavior, emitted events, requests, and downloaded artifacts.
-- Do not use unit tests as the only proof for visible behavior.
 
 ## Validation
 
@@ -57,4 +54,11 @@ Use `.mprlab/POLICY.md` for validation.
 
 During the change, run the smallest frontend target that validates the changed contract.
 
-Run build or browser tests when source changes affect generated or shipped assets.
+Run the applicable build check when source changes affect generated or shipped assets.
+
+## Language Contract
+
+Apply the JavaScript Modules rules in `.mprlab/POLICY.md` together with these browser-specific requirements.
+
+- Components render validated state and emit intent.
+- Backend clients own request construction and response validation.
